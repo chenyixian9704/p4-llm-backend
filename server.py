@@ -5,6 +5,9 @@ from fastapi import FastAPI
 from first_stream import stream_answer
 from first_call import ask_ai, ask_ai_structured, _call_llm
 from fastapi.responses import StreamingResponse
+from agent import Agent
+
+agent_instance = Agent()  # 全功能 Agent：工具注册表 + 6 轮循环 + 记忆
 
 
 class ChatRequest(BaseModel):
@@ -44,6 +47,14 @@ def chat(data: ChatRequest):
         answer, confidence = ask_ai(question), "n/a"
     save_chat(question, answer)
     return {"answer": answer, "source": "glm-4-flash", "confidence": confidence}
+
+@app.post("/agent")
+def agent_chat(data: ChatRequest):
+    # 全功能 Agent 端点：工具注册表 + 6 轮循环 + 记忆（挂 agent.py 的 Agent 类）
+    answer = agent_instance.chat(data.question)
+    save_chat(data.question, answer)
+    return {"answer": answer, "source": "glm-4-flash-agent", "confidence": "n/a"}
+
 @app.get("/chat/stream")
 def chat_stream(question: str):
     return StreamingResponse(stream_answer(question), media_type="text/plain; charset=utf-8")
